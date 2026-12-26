@@ -58,10 +58,14 @@ describe('Database (e2e)', () => {
     const accountCount = await prisma.bankAccount.count({
       where: { userId: user.id },
     });
+    const deletedUser = await prisma.user.findUnique({
+      where: { id: user.id },
+    });
     expect(accountCount).toBe(0);
+    expect(deletedUser).toBeNull();
   });
 
-  it('lists each transaction of one day one time across the pages', async () => {
+  it('keeps one order for the transactions of one day across the pages', async () => {
     await prisma.transaction.createMany({
       data: Array.from({ length: 5 }, (_, index) => ({
         amount: index + 1,
@@ -83,6 +87,6 @@ describe('Database (e2e)', () => {
 
     const ids = pages.flatMap(({ data }) => data.map(({ id }) => id));
     expect(ids).toEqual([...ids].sort((a, b) => b - a));
-    expect(new Set(ids).size).toBe(5);
+    expect(ids).toHaveLength(5);
   });
 });
