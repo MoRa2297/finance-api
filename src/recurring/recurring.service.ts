@@ -5,7 +5,6 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import {
-  Frequency,
   Prisma,
   RecurringRule,
   RecurringType,
@@ -19,6 +18,7 @@ import {
   RecurringRuleWithRelations,
 } from './prisma-types';
 import { TransactionCoreService } from '@transaction-core/transaction-core.service';
+import { getDueDates, getLastSkippedDate, getToday } from './recurring-dates';
 
 @Injectable()
 export class RecurringService {
@@ -116,6 +116,9 @@ export class RecurringService {
         frequency: dto.frequency,
         startDate: new Date(dto.startDate),
         endDate: dto.endDate ? new Date(dto.endDate) : null,
+        lastGeneratedDate: dto.lastGeneratedDate
+          ? new Date(dto.lastGeneratedDate)
+          : null,
         dayOfMonth: dto.dayOfMonth ?? null,
         dayOfWeek: dto.dayOfWeek ?? null,
         note: dto.note ?? '',
@@ -149,12 +152,22 @@ export class RecurringService {
       await this.verifyCardAccountOwnership(dto.cardAccountId, userId);
     }
 
+    const isReactivated = !rule.isActive && dto.isActive === true;
+    const hasNewFrequency = !!dto.frequency && dto.frequency !== rule.frequency;
+    const hasNewStartDate =
+      !!dto.startDate &&
+      new Date(dto.startDate).getTime() !== rule.startDate.getTime();
+    const startsFromToday = isReactivated || hasNewFrequency || hasNewStartDate;
+
     return this.prisma.recurringRule.update({
       where: { id },
       data: {
         ...dto,
         startDate: dto.startDate ? new Date(dto.startDate) : undefined,
         endDate: dto.endDate ? new Date(dto.endDate) : undefined,
+        lastGeneratedDate: startsFromToday
+          ? getLastSkippedDate(rule.lastGeneratedDate)
+          : undefined,
         updateDate: new Date(),
       },
       include: RECURRING_RULE_INCLUDE,
@@ -176,8 +189,7 @@ export class RecurringService {
   async generateDueTransactions(
     userId: number,
   ): Promise<{ generated: number; message: string }> {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = getToday();
 
     const rules = await this.prisma.recurringRule.findMany({
       where: { userId, isActive: true },
@@ -189,11 +201,12 @@ export class RecurringService {
       if (rule.startDate > today) continue;
       if (rule.endDate && rule.endDate < today) continue;
 
-      const fromDate = rule.lastGeneratedDate
-        ? this.addOneDay(rule.lastGeneratedDate)
-        : rule.startDate;
-
-      const dueDates = this.getDueDates(rule.frequency, fromDate, today);
+      const dueDates = getDueDates({
+        frequency: rule.frequency,
+        startDate: rule.startDate,
+        lastGeneratedDate: rule.lastGeneratedDate,
+        today,
+      });
       if (dueDates.length === 0) continue;
 
       if (rule.type === RecurringType.TRANSFER) {
@@ -281,64 +294,6 @@ export class RecurringService {
         },
       ]);
     }
-  }
-
-  // ─── Date helpers ──────────────────────────────────────────────────────────
-
-  private getDueDates(frequency: Frequency, from: Date, until: Date): Date[] {
-    const dates: Date[] = [];
-    let cursor = this.stripTime(new Date(from));
-
-    while (cursor <= until) {
-      dates.push(new Date(cursor));
-      cursor = this.advance(cursor, frequency);
-    }
-
-    return dates;
-  }
-
-  private advance(date: Date, frequency: Frequency): Date {
-    const next = new Date(date);
-
-    switch (frequency) {
-      case Frequency.DAILY:
-        next.setDate(next.getDate() + 1);
-        break;
-      case Frequency.WEEKLY:
-        next.setDate(next.getDate() + 7);
-        break;
-      case Frequency.BIWEEKLY:
-        next.setDate(next.getDate() + 14);
-        break;
-      case Frequency.MONTHLY:
-        next.setMonth(next.getMonth() + 1);
-        break;
-      case Frequency.BIMONTHLY:
-        next.setMonth(next.getMonth() + 2);
-        break;
-      case Frequency.QUARTERLY:
-        next.setMonth(next.getMonth() + 3);
-        break;
-      case Frequency.SEMIANNUAL:
-        next.setMonth(next.getMonth() + 6);
-        break;
-      case Frequency.YEARLY:
-        next.setFullYear(next.getFullYear() + 1);
-        break;
-    }
-
-    return next;
-  }
-
-  private addOneDay(date: Date): Date {
-    const next = new Date(date);
-    next.setDate(next.getDate() + 1);
-    return this.stripTime(next);
-  }
-
-  private stripTime(date: Date): Date {
-    date.setHours(0, 0, 0, 0);
-    return date;
   }
 
   // ─── Ownership helpers ─────────────────────────────────────────────────────

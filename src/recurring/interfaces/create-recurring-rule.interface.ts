@@ -7,6 +7,7 @@ export interface ICreateRecurringRule {
   frequency: Frequency;
   startDate: string;
   endDate?: string;
+  lastGeneratedDate?: string;
   dayOfMonth?: number;
   dayOfWeek?: string;
   note?: string;
