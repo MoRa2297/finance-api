@@ -134,9 +134,14 @@ export class AuthService {
   async deleteAccount(userId: number): Promise<MessageResponse> {
     await this.findUserOrThrow(userId);
 
-    await this.prisma.user.delete({
-      where: { id: userId },
-    });
+    // The database refuses to delete a bank account that a transfer still uses.
+    // Both accounts of a transfer belong to the same user.
+    await this.prisma.$transaction([
+      this.prisma.transferDetail.deleteMany({
+        where: { fromAccount: { userId } },
+      }),
+      this.prisma.user.delete({ where: { id: userId } }),
+    ]);
 
     return { message: AUTH_CONSTANTS.MESSAGES.ACCOUNT_DELETED };
   }
