@@ -49,7 +49,8 @@ export class TransactionCoreService {
     const [transactions, total] = await Promise.all([
       this.prisma.transaction.findMany({
         where,
-        orderBy: { date: 'desc' },
+        // The id keeps the order of one day the same on every page.
+        orderBy: [{ date: 'desc' }, { id: 'desc' }],
         skip,
         take: limit,
         include: TRANSACTION_INCLUDE,
