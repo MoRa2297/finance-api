@@ -133,6 +133,26 @@ describe('RecurringService', () => {
       expect(result).toEqual(mockRecurringRuleWithRelations);
     });
 
+    it('should save the date of a movement that already exists', async () => {
+      mockPrismaService.category.findUnique.mockResolvedValue(mockCategory);
+      mockPrismaService.bankAccount.findUnique.mockResolvedValue(
+        mockBankAccount,
+      );
+
+      await service.createRecurringRule(1, {
+        ...createRecurringRuleDto,
+        lastGeneratedDate: '2026-01-01',
+      });
+
+      expect(mockPrismaService.recurringRule.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            lastGeneratedDate: new Date('2026-01-01'),
+          }),
+        }),
+      );
+    });
+
     it('should throw NotFoundException if category does not exist', async () => {
       mockPrismaService.category.findUnique.mockResolvedValue(null);
 
@@ -179,6 +199,141 @@ describe('RecurringService', () => {
         NotFoundException,
       );
     });
+
+    describe('when the days of a rule change', () => {
+      beforeEach(() => {
+        jest.useFakeTimers().setSystemTime(new Date(2026, 5, 15));
+      });
+
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      it('should skip the occurrences of the pause', async () => {
+        mockPrismaService.recurringRule.findUnique.mockResolvedValue({
+          ...mockRecurringRuleWithRelations,
+          isActive: false,
+          lastGeneratedDate: new Date('2026-03-01'),
+        });
+
+        await service.updateRecurringRule(1, 1, { isActive: true });
+
+        expect(mockPrismaService.recurringRule.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              lastGeneratedDate: new Date('2026-06-14'),
+            }),
+          }),
+        );
+      });
+
+      it('should create nothing in the past after a new frequency', async () => {
+        mockPrismaService.recurringRule.findUnique.mockResolvedValue({
+          ...mockRecurringRuleWithRelations,
+          lastGeneratedDate: new Date('2026-06-01'),
+        });
+
+        await service.updateRecurringRule(1, 1, {
+          frequency: Frequency.DAILY,
+        });
+
+        expect(mockPrismaService.recurringRule.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              lastGeneratedDate: new Date('2026-06-14'),
+            }),
+          }),
+        );
+      });
+
+      it('should create nothing in the past after a new start date', async () => {
+        mockPrismaService.recurringRule.findUnique.mockResolvedValue({
+          ...mockRecurringRuleWithRelations,
+          lastGeneratedDate: new Date('2026-06-01'),
+        });
+
+        await service.updateRecurringRule(1, 1, { startDate: '2026-01-10' });
+
+        expect(mockPrismaService.recurringRule.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              lastGeneratedDate: new Date('2026-06-14'),
+            }),
+          }),
+        );
+      });
+
+      it('should create nothing in the past when an ended rule gets a later end date', async () => {
+        mockPrismaService.recurringRule.findUnique.mockResolvedValue({
+          ...mockRecurringRuleWithRelations,
+          endDate: new Date('2026-03-31'),
+          lastGeneratedDate: new Date('2026-03-01'),
+        });
+
+        await service.updateRecurringRule(1, 1, { endDate: '2027-03-31' });
+
+        expect(mockPrismaService.recurringRule.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              lastGeneratedDate: new Date('2026-06-14'),
+            }),
+          }),
+        );
+      });
+
+      it('should keep the missed occurrences of a rule that ends today', async () => {
+        mockPrismaService.recurringRule.findUnique.mockResolvedValue({
+          ...mockRecurringRuleWithRelations,
+          endDate: new Date('2026-06-15'),
+          lastGeneratedDate: new Date('2026-05-01'),
+        });
+
+        await service.updateRecurringRule(1, 1, { endDate: '2027-03-31' });
+
+        expect(mockPrismaService.recurringRule.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ lastGeneratedDate: undefined }),
+          }),
+        );
+      });
+
+      it('should keep the missed occurrences when the same values are sent', async () => {
+        mockPrismaService.recurringRule.findUnique.mockResolvedValue({
+          ...mockRecurringRuleWithRelations,
+          lastGeneratedDate: new Date('2026-05-01'),
+        });
+
+        await service.updateRecurringRule(1, 1, {
+          frequency: Frequency.MONTHLY,
+          startDate: '2026-01-01',
+          isActive: true,
+        });
+
+        expect(mockPrismaService.recurringRule.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ lastGeneratedDate: undefined }),
+          }),
+        );
+      });
+
+      it('should not create again an occurrence of today', async () => {
+        mockPrismaService.recurringRule.findUnique.mockResolvedValue({
+          ...mockRecurringRuleWithRelations,
+          isActive: false,
+          lastGeneratedDate: new Date('2026-06-15'),
+        });
+
+        await service.updateRecurringRule(1, 1, { isActive: true });
+
+        expect(mockPrismaService.recurringRule.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              lastGeneratedDate: new Date('2026-06-15'),
+            }),
+          }),
+        );
+      });
+    });
   });
 
   // ─── deleteRecurringRule ───────────────────────────────────────────────────
@@ -209,6 +364,10 @@ describe('RecurringService', () => {
   // ─── generateDueTransactions ───────────────────────────────────────────────
 
   describe('generateDueTransactions', () => {
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
     it('should generate transactions for due rules', async () => {
       const startDate = new Date();
       startDate.setMonth(startDate.getMonth() - 2);
@@ -230,6 +389,28 @@ describe('RecurringService', () => {
 
       expect(result.generated).toBeGreaterThan(0);
       expect(mockTransactionCoreService.createMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('should create the due days and save the last one', async () => {
+      jest.useFakeTimers().setSystemTime(new Date(2026, 2, 15));
+      mockPrismaService.recurringRule.findMany.mockResolvedValue([
+        {
+          ...(mockRecurringRule as RecurringRule),
+          lastGeneratedDate: new Date('2026-01-01'),
+        },
+      ]);
+      mockTransactionCoreService.createMany.mockResolvedValue(2);
+
+      await service.generateDueTransactions(1);
+
+      expect(mockTransactionCoreService.createMany).toHaveBeenCalledWith([
+        expect.objectContaining({ date: new Date('2026-02-01') }),
+        expect.objectContaining({ date: new Date('2026-03-01') }),
+      ]);
+      expect(mockPrismaService.recurringRule.update).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: { lastGeneratedDate: new Date('2026-03-01') },
+      });
     });
 
     it('should skip rules that have not started yet', async () => {

@@ -187,6 +187,27 @@ describe('TransactionService', () => {
       expect(mockRecurringService.createRecurringRule).toHaveBeenCalledTimes(1);
       expect(result.recurrent).toBe(true);
     });
+
+    it('should tell the rule that its first movement exists', async () => {
+      mockPrismaService.category.findUnique.mockResolvedValue(mockCategory);
+      mockPrismaService.bankAccount.findUnique.mockResolvedValue(
+        mockBankAccount,
+      );
+      mockRecurringService.createRecurringRule.mockResolvedValue({ id: 1 });
+
+      await service.createTransaction(1, {
+        ...createTransactionDto,
+        recurrent: true,
+        frequency: Frequency.MONTHLY,
+      });
+
+      expect(mockRecurringService.createRecurringRule).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({
+          lastGeneratedDate: createTransactionDto.date,
+        }),
+      );
+    });
   });
 
   // ─── createTransfer ────────────────────────────────────────────────────────
@@ -205,6 +226,24 @@ describe('TransactionService', () => {
       expect(result).toEqual(mockTransactionWithRelations);
       expect(mockTransactionCoreService.createTransfer).toHaveBeenCalledTimes(
         1,
+      );
+    });
+
+    it('should tell the rule that its first transfer exists', async () => {
+      mockPrismaService.bankAccount.findUnique
+        .mockResolvedValueOnce(mockBankAccount)
+        .mockResolvedValueOnce(mockBankAccount2);
+      mockRecurringService.createRecurringRule.mockResolvedValue({ id: 1 });
+
+      await service.createTransfer(1, {
+        ...createTransferDto,
+        recurrent: true,
+        frequency: Frequency.MONTHLY,
+      });
+
+      expect(mockRecurringService.createRecurringRule).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ lastGeneratedDate: createTransferDto.date }),
       );
     });
 
@@ -260,6 +299,31 @@ describe('TransactionService', () => {
 
       await expect(service.updateTransaction(999, 1, {})).rejects.toThrow(
         NotFoundException,
+      );
+    });
+  });
+
+  // ─── updateTransfer ────────────────────────────────────────────────────────
+
+  describe('updateTransfer', () => {
+    it('should tell the new rule that its first transfer exists', async () => {
+      mockTransactionCoreService.findTransactionsByTransferDetail.mockResolvedValue(
+        [{ userId: 1 }, { userId: 1 }],
+      );
+      mockPrismaService.bankAccount.findUnique
+        .mockResolvedValueOnce(mockBankAccount)
+        .mockResolvedValueOnce(mockBankAccount2);
+      mockRecurringService.createRecurringRule.mockResolvedValue({ id: 1 });
+
+      await service.updateTransfer(1, 1, {
+        ...createTransferDto,
+        recurrent: true,
+        frequency: Frequency.MONTHLY,
+      });
+
+      expect(mockRecurringService.createRecurringRule).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ lastGeneratedDate: createTransferDto.date }),
       );
     });
   });
