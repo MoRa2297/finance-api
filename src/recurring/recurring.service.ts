@@ -18,7 +18,12 @@ import {
   RecurringRuleWithRelations,
 } from './prisma-types';
 import { TransactionCoreService } from '@transaction-core/transaction-core.service';
-import { getDueDates, getLastSkippedDate, getToday } from './recurring-dates';
+import {
+  getDueDates,
+  getLastSkippedDate,
+  getToday,
+  hasRuleEnded,
+} from './recurring-dates';
 
 @Injectable()
 export class RecurringService {
@@ -157,7 +162,9 @@ export class RecurringService {
     const hasNewStartDate =
       !!dto.startDate &&
       new Date(dto.startDate).getTime() !== rule.startDate.getTime();
-    const startsFromToday = isReactivated || hasNewFrequency || hasNewStartDate;
+    const hasEnded = hasRuleEnded(rule.endDate, getToday());
+    const startsFromToday =
+      isReactivated || hasNewFrequency || hasNewStartDate || hasEnded;
 
     return this.prisma.recurringRule.update({
       where: { id },
@@ -199,7 +206,7 @@ export class RecurringService {
 
     for (const rule of rules) {
       if (rule.startDate > today) continue;
-      if (rule.endDate && rule.endDate < today) continue;
+      if (hasRuleEnded(rule.endDate, today)) continue;
 
       const dueDates = getDueDates({
         frequency: rule.frequency,

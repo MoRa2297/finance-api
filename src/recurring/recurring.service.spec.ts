@@ -263,6 +263,40 @@ describe('RecurringService', () => {
         );
       });
 
+      it('should create nothing in the past when an ended rule gets a later end date', async () => {
+        mockPrismaService.recurringRule.findUnique.mockResolvedValue({
+          ...mockRecurringRuleWithRelations,
+          endDate: new Date('2026-03-31'),
+          lastGeneratedDate: new Date('2026-03-01'),
+        });
+
+        await service.updateRecurringRule(1, 1, { endDate: '2027-03-31' });
+
+        expect(mockPrismaService.recurringRule.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              lastGeneratedDate: new Date('2026-06-14'),
+            }),
+          }),
+        );
+      });
+
+      it('should keep the missed occurrences of a rule that ends today', async () => {
+        mockPrismaService.recurringRule.findUnique.mockResolvedValue({
+          ...mockRecurringRuleWithRelations,
+          endDate: new Date('2026-06-15'),
+          lastGeneratedDate: new Date('2026-05-01'),
+        });
+
+        await service.updateRecurringRule(1, 1, { endDate: '2027-03-31' });
+
+        expect(mockPrismaService.recurringRule.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ lastGeneratedDate: undefined }),
+          }),
+        );
+      });
+
       it('should keep the missed occurrences when the same values are sent', async () => {
         mockPrismaService.recurringRule.findUnique.mockResolvedValue({
           ...mockRecurringRuleWithRelations,

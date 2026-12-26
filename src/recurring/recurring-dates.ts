@@ -51,6 +51,10 @@ export const getToday = (): Date => {
   return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 };
 
+// The end date is the last active day.
+export const hasRuleEnded = (endDate: Date | null, today: Date): boolean =>
+  endDate !== null && endDate < today;
+
 // Occurrences up to this date are never created, so a changed rule starts from today.
 export const getLastSkippedDate = (lastGeneratedDate: Date | null): Date => {
   const yesterday = getToday();

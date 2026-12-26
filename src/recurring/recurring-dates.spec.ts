@@ -1,5 +1,5 @@
 import { Frequency } from '@prisma/client';
-import { getDueDates } from './recurring-dates';
+import { getDueDates, hasRuleEnded } from './recurring-dates';
 
 const toDays = (dates: Date[]) =>
   dates.map((date) => date.toISOString().slice(0, 10));
@@ -62,5 +62,17 @@ describe('getDueDates', () => {
       '2026-02-28',
       '2026-03-31',
     ]);
+  });
+});
+
+describe('hasRuleEnded', () => {
+  const today = new Date('2026-06-15');
+
+  it('keeps a rule active on its last day', () => {
+    expect(hasRuleEnded(new Date('2026-06-15'), today)).toBe(false);
+  });
+
+  it('ends a rule on the day after its last day', () => {
+    expect(hasRuleEnded(new Date('2026-06-14'), today)).toBe(true);
   });
 });
