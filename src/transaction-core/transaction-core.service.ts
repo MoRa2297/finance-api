@@ -6,6 +6,7 @@ import {
   ICreateTransfer,
   IUpdateTransaction,
   IFindManyTransactions,
+  ISumExpenses,
 } from './interfaces';
 import { TRANSACTION_INCLUDE, TransactionWithRelations } from './types';
 
@@ -66,6 +67,28 @@ export class TransactionCoreService {
         totalPages: Math.ceil(total / limit),
       },
     };
+  }
+
+  async sumExpensesByCategory({
+    userId,
+    categoryIds,
+    firstDay,
+    lastDay,
+  }: ISumExpenses): Promise<Map<number | null, number>> {
+    const totals = await this.prisma.transaction.groupBy({
+      by: ['categoryId'],
+      where: {
+        userId,
+        categoryId: { in: categoryIds },
+        type: TransactionType.EXPENSE,
+        date: { gte: firstDay, lte: lastDay },
+      },
+      _sum: { amount: true },
+    });
+
+    return new Map(
+      totals.map(({ categoryId, _sum }) => [categoryId, _sum.amount ?? 0]),
+    );
   }
 
   async findById(id: number): Promise<TransactionWithRelations | null> {

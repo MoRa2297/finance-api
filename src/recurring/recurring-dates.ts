@@ -1,4 +1,5 @@
 import { Frequency } from '@prisma/client';
+import { getToday } from '@common/dates/today';
 
 interface IStep {
   unit: 'day' | 'month';
@@ -43,12 +44,6 @@ const getOccurrence = (
     Date.UTC(year, targetMonth + 1, 0),
   ).getUTCDate();
   return new Date(Date.UTC(year, targetMonth, Math.min(day, lastDayOfMonth)));
-};
-
-// The calendar day of the server, written like the date columns: midnight UTC.
-export const getToday = (): Date => {
-  const now = new Date();
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 };
 
 // The end date is the last active day.

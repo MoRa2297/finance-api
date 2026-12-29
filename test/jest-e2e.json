@@ -13,6 +13,7 @@
     "^@prisma-client/(.*)$": "<rootDir>/../src/prisma/$1",
     "^@lookup/(.*)$": "<rootDir>/../src/lookup/$1",
     "^@category/(.*)$": "<rootDir>/../src/category/$1",
+    "^@budget/(.*)$": "<rootDir>/../src/budget/$1",
     "^@bank-account/(.*)$": "<rootDir>/../src/bank-account/$1",
     "^@card-account/(.*)$": "<rootDir>/../src/card-account/$1",
     "^@transaction/(.*)$": "<rootDir>/../src/transaction/$1",

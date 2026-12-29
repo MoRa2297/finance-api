@@ -98,6 +98,7 @@ finance-api/
 ├── src/
 │   ├── auth/              # Authentication (JWT, Passport)
 │   ├── bank-account/      # Bank accounts module
+│   ├── budget/            # Monthly budgets of the expense categories
 │   ├── card-account/      # Card accounts module
 │   ├── category/          # User categories
 │   ├── common/            # Shared: guards, interceptors, filters, decorators

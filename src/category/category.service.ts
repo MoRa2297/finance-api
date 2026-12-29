@@ -2,14 +2,12 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  ConflictException,
 } from '@nestjs/common';
+import { CategoryType } from '@prisma/client';
 import { PrismaService } from '@prisma-client/prisma.service';
 import { CreateCategoryDto, UpdateCategoryDto } from './dto';
-
-const CATEGORY_INCLUDE = {
-  categoryColor: true,
-  categoryIcon: true,
-};
+import { CATEGORY_INCLUDE } from './category-include.constant';
 
 @Injectable()
 export class CategoryService {
@@ -47,6 +45,10 @@ export class CategoryService {
     const category = await this.findCategoryOrThrow(id);
     this.checkOwnership(category.userId, userId);
 
+    if (dto.type === CategoryType.INCOME) {
+      await this.verifyHasNoBudget(id);
+    }
+
     return this.prisma.category.update({
       where: { id },
       data: {
@@ -78,6 +80,18 @@ export class CategoryService {
     }
 
     return category;
+  }
+
+  private async verifyHasNoBudget(categoryId: number) {
+    const budget = await this.prisma.budget.findUnique({
+      where: { categoryId },
+    });
+
+    if (budget) {
+      throw new ConflictException(
+        'A category with a budget cannot become an income category',
+      );
+    }
   }
 
   private checkOwnership(resourceUserId: number, requestUserId: number) {

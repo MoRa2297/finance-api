@@ -1,32 +1,14 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
 import type { Server } from 'http';
 import * as request from 'supertest';
-import { AppModule } from '../src/app.module';
-import { HttpExceptionFilter, ResponseInterceptor } from '../src/common';
+import { createE2eApp } from './e2e-app';
 
 describe('Health (e2e)', () => {
   let app: INestApplication;
   let server: Server;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
-    app.useGlobalFilters(new HttpExceptionFilter());
-    app.useGlobalInterceptors(new ResponseInterceptor());
-
-    await app.init();
+    app = await createE2eApp();
     server = app.getHttpServer() as Server;
   });
 

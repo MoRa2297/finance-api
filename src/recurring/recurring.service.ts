@@ -18,10 +18,10 @@ import {
   RecurringRuleWithRelations,
 } from './prisma-types';
 import { TransactionCoreService } from '@transaction-core/transaction-core.service';
+import { getToday } from '@common/dates/today';
 import {
   getDueDates,
   getLastSkippedDate,
-  getToday,
   hasRuleEnded,
 } from './recurring-dates';
 
