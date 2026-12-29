@@ -25,6 +25,7 @@
       "@graphql/*": ["graphql/*"],
       "@lookup/*": ["lookup/*"],
       "@category/*": ["category/*"],
+      "@budget/*": ["budget/*"],
       "@bank-account/*": ["bank-account/*"],
       "@card-account/*": ["card-account/*"],
       "@transaction/*": ["transaction/*"],

@@ -118,6 +118,16 @@ model Category {
   iconId        Int?
   transaction   Transaction[]
   recurringRule RecurringRule[]
+  budget        Budget?
+}
+
+model Budget {
+  id          Int      @id @default(autoincrement())
+  amount      Float
+  updateDate  DateTime @default(now())
+  createdDate DateTime @default(now())
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  categoryId  Int      @unique
 }
 
 model BankAccount {

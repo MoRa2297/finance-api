@@ -10,6 +10,7 @@ import { AuthModule } from '@auth/auth.module';
 import { LookupModule } from '@lookup/lookup.module';
 import { AppResolver } from './app.resolver';
 import { CategoryModule } from '@category/category.module';
+import { BudgetModule } from '@budget/budget.module';
 import { BankAccountModule } from '@bank-account/bank-account.module';
 import { CardAccountModule } from '@card-account/card-account.module';
 import { TransactionCoreModule } from '@transaction-core/transaction-core.module';
@@ -55,6 +56,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
     AuthModule,
     LookupModule,
     CategoryModule,
+    BudgetModule,
     BankAccountModule,
     CardAccountModule,
     TransactionCoreModule,

@@ -80,6 +80,7 @@ Full list in [`package.json`](./package.json).
 src/
 ├── auth/              # JWT authentication
 ├── bank-account/      # Bank accounts
+├── budget/            # Monthly budgets of the expense categories
 ├── card-account/      # Card accounts
 ├── category/          # User categories
 ├── common/            # Shared: guards, interceptors, filters

@@ -122,6 +122,7 @@
       "^@prisma-client/(.*)$": "<rootDir>/prisma/$1",
       "^@lookup/(.*)$": "<rootDir>/lookup/$1",
       "^@category/(.*)$": "<rootDir>/category/$1",
+      "^@budget/(.*)$": "<rootDir>/budget/$1",
       "^@bank-account/(.*)$": "<rootDir>/bank-account/$1",
       "^@card-account/(.*)$": "<rootDir>/card-account/$1",
       "^@transaction/(.*)$": "<rootDir>/transaction/$1",
